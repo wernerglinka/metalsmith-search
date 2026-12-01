@@ -223,7 +223,7 @@ Adjust Fuse.js options for different search characteristics:
 
 ## Client-Side Implementation
 
-For a client-side reference implementation with linking to the found search term and result highlighting see the [Search Library Component](https://github.com/wernerglinka/metalsmith-components/tree/main/lib/layouts/components/_partials/search)
+For a client-side reference implementation with linking to the found search term and result highlighting see the [Search Library Component](https://github.com/wernerglinka/nunjucks-components/tree/main/lib/layouts/components/_partials/search)
 repo.
 
 ### Search Statistics

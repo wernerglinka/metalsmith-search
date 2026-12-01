@@ -172,7 +172,7 @@ the rendered HTML must have an element with that `id`. Two ways to make that wor
 2. **Resolve client-side.** Read the index's `headings` array in your search
    component and scroll / highlight by matching the slug against heading text,
    without relying on DOM `id` attributes. The
-   [reference search component](https://github.com/wernerglinka/metalsmith-components/tree/main/lib/layouts/components/_partials/search)
+   [reference search component](https://github.com/wernerglinka/nunjucks-components/tree/main/lib/layouts/components/_partials/search)
    takes this approach.
 
 ## Examples

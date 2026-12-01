@@ -95,7 +95,7 @@ heading, one of two things must be true:
    `headings` array, match an incoming `#slug` against `headings[].id`, and
    scroll / highlight the corresponding heading element by text rather than by DOM
    id. The reference implementation at
-   [metalsmith-components/search](https://github.com/wernerglinka/metalsmith-components/tree/main/lib/layouts/components/_partials/search)
+   [nunjucks-components/search](https://github.com/wernerglinka/nunjucks-components/tree/main/lib/layouts/components/_partials/search)
    does this — it works against any HTML, regardless of whether the original
    headings carried `id` attributes.
 
