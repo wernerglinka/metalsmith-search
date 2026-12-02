@@ -23,6 +23,28 @@ import { setupFileProcessing, createAndSaveIndex } from './utils/index-helpers.j
  */
 
 /**
+ * The index is written into the build, so indexPath has to be a relative
+ * path that stays inside it.
+ * @param {*} indexPath - The configured indexPath
+ * @returns {void}
+ * @throws {TypeError} When indexPath is not a contained relative path
+ */
+function validateIndexPath(indexPath) {
+  const invalid =
+    typeof indexPath !== 'string' ||
+    indexPath.trim() === '' ||
+    indexPath.includes('\0') ||
+    /^([/\\]|[a-zA-Z]:)/.test(indexPath) ||
+    indexPath.split(/[/\\]/).includes('..');
+
+  if (invalid) {
+    throw new TypeError(
+      `metalsmith-search: indexPath must be a relative path inside the build directory, received ${JSON.stringify(indexPath)}`
+    );
+  }
+}
+
+/**
  * HTML-first Metalsmith search plugin with Fuse.js.
  * Processes final rendered HTML using Cheerio for accurate content extraction.
  * Best positioned AFTER layouts/templates in the Metalsmith pipeline.
@@ -32,7 +54,8 @@ import { setupFileProcessing, createAndSaveIndex } from './utils/index-helpers.j
  */
 export default function search(options = {}) {
   // Normalize options with defaults
-  const config = deepMerge(defaultOptions, options);
+  const config = deepMerge(defaultOptions, options || {});
+  validateIndexPath(config.indexPath);
 
   // Return the actual plugin function (two-phase pattern)
   const metalsmithPlugin = function (files, metalsmith, done) {
@@ -65,7 +88,7 @@ export default function search(options = {}) {
 
   // Set function name for debugging (helps with stack traces and debugging)
   Object.defineProperty(metalsmithPlugin, 'name', {
-    value: 'searchPlugin',
+    value: 'metalsmith-search',
     configurable: true
   });
 
