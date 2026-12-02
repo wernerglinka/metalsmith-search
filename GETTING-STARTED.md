@@ -10,8 +10,8 @@ index that you wire up to Fuse on the client.
 2. [Quick Start](#quick-start)
 3. [Configuration](#configuration)
 4. [Client-Side Implementation](#client-side-implementation)
-5. [Advanced Features](#advanced-features)
-6. [Troubleshooting](#troubleshooting)
+5. [Debugging](#debugging)
+6. [Getting Help](#getting-help)
 
 ## Prerequisites
 
@@ -123,7 +123,7 @@ Example output:
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "generator": "metalsmith-search",
   "totalEntries": 5,
   "entries": [
@@ -231,6 +231,8 @@ repo.
 Display helpful statistics from the index:
 
 ```javascript
+let fuse;
+
 async function initSearch() {
   const response = await fetch('/search-index.json');
   const searchData = await response.json();
@@ -260,12 +262,11 @@ This shows detailed information about:
 - Headings collected and any index-only ids slugified
 - Content extraction
 - Index generation
-- Performance metrics
 
 Example output:
 
 ```
-metalsmith-search Processing /docs/guide.html (URL: /docs/guide, title: Developer Guide)
+metalsmith-search:extractor Processing docs/guide.html (URL: /docs/guide, title: Developer Guide)
 metalsmith-search:extractor Generated index-only ID 'getting-started' for h2: Getting Started
 metalsmith-search:extractor Extracted page entry with 5 headings and 450 words
 ```

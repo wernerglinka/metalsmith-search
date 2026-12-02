@@ -9,8 +9,8 @@ rationale in [docs/THEORY.md](docs/THEORY.md) — don't duplicate them here.
 HTML-first Metalsmith search plugin that emits a Fuse.js-compatible index using Cheerio.
 
 ESM-only Metalsmith plugin, published directly from `src/` (no build step),
-targeting Node.js 22+. CommonJS consumers can still `require()` it via
-Node 22's stable `require(esm)` support.
+targeting Node.js 22+. CommonJS consumers on Node 22.12 or newer can
+still load it; the plugin arrives as the `default` property.
 
 ## MCP Server Integration (CRITICAL)
 
@@ -130,9 +130,11 @@ find. But default to reading.
 ```
 metalsmith-search/
 ├── src/
-│   └── index.js              # Plugin entry — the canonical pattern
+│   ├── index.js              # Plugin entry — merge options, validate indexPath
+│   ├── processors/           # content-extractor (Cheerio), file-processor, search-indexer
+│   └── utils/                # config, index-helpers, anchor-generator
 ├── test/
-│   ├── index.test.js         # node:test against src/ directly
+│   ├── *.test.js             # node:test against src/ directly, real Metalsmith
 │   └── fixtures/             # Sample files
 ├── docs/
 │   └── THEORY.md             # Architecture + invariants

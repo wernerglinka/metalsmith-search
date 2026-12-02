@@ -103,13 +103,16 @@ The plugin processes HTML files **after** layouts/templates for accurate search 
 | ------------------ | -------------------- | ------------------------------------------------ | --------------------------------------- |
 | `pattern`          | `string \| string[]` | `'**/*.html'`                                    | HTML files to process                   |
 | `ignore`           | `string \| string[]` | `['**/search-index.json']`                       | Files to ignore                         |
-| `indexPath`        | `string`             | `'search-index.json'`                            | Output path for search index            |
+| `indexPath`        | `string`             | `'search-index.json'`                            | Output path for the search index, relative to the build directory. An absolute path or one containing `..` throws |
 | `excludeSelectors` | `string[]`           | `['nav', 'header', 'footer']`                    | CSS selectors to exclude from indexing  |
-| `fuseOptions`      | `object`             | `{keys: [...], threshold: 0.3, ...}`             | Fuse.js configuration options           |
+| `fuseOptions`      | `object`             | `{keys: [...], threshold: 0.3, ...}`             | Fuse.js options, copied into the index for the client |
 
 ### Fuse.js Options
 
-The `fuseOptions` object is passed directly to Fuse.js. The plugin includes optimized defaults:
+The plugin does not run Fuse.js. It copies the `fuseOptions` object into the index as
+`config.fuseOptions`, and your client-side code passes it to Fuse.js when it builds the search. An
+object you supply is merged over these defaults key by key, except that an array such as `keys`
+replaces the default array:
 
 ```js
 fuseOptions: {
@@ -152,6 +155,21 @@ Each page generates a single search entry with this structure:
   "wordCount": 1523
 }
 ```
+
+The entry is built as follows:
+
+- `url` is the file path without `.html`, and without a trailing `index`: `blog/post/index.html`
+  and `blog/post.html` both become `/blog/post`, and `index.html` becomes `/`.
+- `title` is the text of `<title>`, or of the first `<h1>` when there is no title, or `Untitled`.
+- `content` is the text of `<body>` after the `excludeSelectors` elements and all `<script>`,
+  `<style>` and `<template>` elements have been removed. Text from neighbouring block elements is
+  separated by a space, so minified HTML does not run words together.
+- `excerpt` is the first 250 characters of `content`, cut at a word boundary and followed by `...`.
+- `headings` is left out when the page has none.
+
+A page with no text left after the exclusions gets no entry. The index file also carries
+`version`, `generator`, `generated`, `totalEntries`, `config.fuseOptions` and `stats` next to
+`entries`.
 
 ### Heading IDs
 

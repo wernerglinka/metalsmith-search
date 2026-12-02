@@ -109,59 +109,45 @@ the search component already owns the scroll/highlight behaviour.
 
 ### Location
 
-`src/utils/anchor-generator.js:generateAnchorId()`
+`src/utils/anchor-generator.js` exports one function, `generateAnchorId(text)`. It has no
+options. The maximum length of 50 characters and the `section` fallback are fixed.
 
 ### Transformation Pipeline
 
-```
-Input: "Getting Started: Chapter 3"
-    ↓
-cleanTextForAnchor()
-  - Convert to lowercase
-  - Strip HTML tags
-  - Remove special characters
-  - Replace spaces with separator
-  - Normalize multiple separators
-  - Trim edge separators
-    ↓
-Result: "getting-started-chapter-3"
-    ↓
-processNumbers() [if allowNumbers: false]
-    ↓
-truncateText() [if over maxLength]
-    ↓
-addPrefix() [if prefix specified]
-    ↓
-addSuffix() [if suffix specified]
-    ↓
-ensureValidAnchor() [fallback to 'section']
-    ↓
-Output: "getting-started-chapter-3"
-```
+The function applies these steps in order:
 
-### Default Configuration
+1. Return `section` when the input is not a non-empty string.
+2. Convert to lowercase.
+3. Strip HTML tags.
+4. Remove every character that is not a word character (`a-z`, `0-9`, `_`), whitespace or a hyphen.
+5. Replace each run of whitespace and underscores with one hyphen.
+6. Collapse repeated hyphens and trim hyphens from both ends.
+7. When the result is longer than 50 characters, cut it at 50 characters and trim trailing hyphens.
+   The cut is by character count, so it can fall inside a word.
+8. Return `section` when nothing is left.
 
-```javascript
-{
-  maxLength: 50,        // Maximum anchor length
-  prefix: '',           // Optional prefix
-  suffix: '',           // Optional suffix
-  allowNumbers: true,   // Include numbers in anchor
-  separator: '-'        // Word separator
-}
-```
+Uniqueness within a page is handled by the caller in `src/processors/content-extractor.js`, which
+appends `-1`, `-2` and so on to a generated id that is already in use.
 
 ### Transformation Examples
 
-| Input                                              | Output                  | Notes                       |
-| -------------------------------------------------- | ----------------------- | --------------------------- |
-| `"Getting Started"`                                | `"getting-started"`     | Basic case                  |
-| `"API & Configuration"`                            | `"api-configuration"`   | Special chars removed       |
-| `"<strong>Important!</strong>"`                    | `"important"`           | HTML stripped               |
-| `"Chapter 5"`                                      | `"chapter-5"`           | Numbers preserved (default) |
-| `"Chapter 5"` (allowNumbers: false)                | `"chapter-"`            | Numbers removed             |
-| `"This is a very long heading..."` (maxLength: 20) | `"this-is-a-very-long"` | Truncated                   |
-| `null`                                             | `"section"`             | Fallback for invalid input  |
+These are the function's actual results.
+
+| Input                                                                         | Output                                                 | Notes                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| `"Getting Started: Chapter 3"`                                                | `"getting-started-chapter-3"`                          | Punctuation removed, numbers kept    |
+| `"API & Configuration"`                                                       | `"api-configuration"`                                  | Special characters removed           |
+| `"<strong>Important!</strong>"`                                               | `"important"`                                          | HTML stripped                        |
+| `"snake_case name"`                                                           | `"snake-case-name"`                                    | Underscores become hyphens           |
+| `"Über uns"`                                                                  | `"ber-uns"`                                            | Non-ASCII letters are removed        |
+| `"This is an extremely long heading that would create an unwieldy anchor ID"` | `"this-is-an-extremely-long-heading-that-would-creat"` | Cut at 50 characters, inside a word  |
+| `"!!!"`                                                                       | `"section"`                                            | Nothing left after cleaning          |
+| `null`                                                                        | `"section"`                                            | Fallback for invalid input           |
+
+The removal of non-ASCII letters is a known limitation. A heading in a language written without
+ASCII letters reduces to `section`, and several such headings on one page become `section`,
+`section-1`, `section-2`. Sites that need better ids should render their own `id` attributes,
+which the plugin records verbatim.
 
 ---
 
@@ -212,7 +198,7 @@ The search index includes heading metadata for each page:
 ### Heading Metadata Fields
 
 - **level** (`string`): Heading tag name (`h1`, `h2`, `h3`, etc.)
-- **id** (`string`): URL-safe anchor ID (matches HTML id attribute)
+- **id** (`string`): the heading's own `id` attribute, or a generated slug that exists only in the index
 - **title** (`string`): Original heading text content
 
 ## Client-Side Integration
@@ -325,12 +311,8 @@ if (!title) {
 <h2>Getting <strong>Started</strong></h2>
 ```
 
-**Processing**:
-
-```javascript
-cleanTextForAnchor('Getting <strong>Started</strong>', '-');
-// → "getting-started"
-```
+The extractor reads the heading with Cheerio's `.text()`, so the title is `Getting Started` and
+the generated id is `getting-started`. Whitespace inside the title is collapsed to single spaces.
 
 ### 3. Non-ASCII Characters
 
@@ -338,13 +320,8 @@ cleanTextForAnchor('Getting <strong>Started</strong>', '-');
 <h2>Über uns</h2>
 ```
 
-**Processing**:
-
-```javascript
-// Special characters removed
-cleanTextForAnchor('Über uns', '-');
-// → "ber-uns"
-```
+The title is recorded as written. The generated id is `ber-uns`, because non-ASCII letters are
+removed. See the limitation noted under the transformation examples.
 
 ### 4. Very Long Headings
 
@@ -352,18 +329,30 @@ cleanTextForAnchor('Über uns', '-');
 <h2>This is an extremely long heading that would create an unwieldy anchor ID</h2>
 ```
 
-**Processing**:
+The generated id is `this-is-an-extremely-long-heading-that-would-creat`: the first 50 characters,
+with any trailing hyphen removed.
 
-```javascript
-truncateText('this-is-an-extremely-long-heading...', 50, '-');
-// → "this-is-an-extremely-long-heading-that-would"
+### 5. Minified HTML
+
+```html
+<h1>Title</h1><p>First</p><p>Second</p>
 ```
+
+Before reading the text, the extractor puts a space around every block-level element, so the
+content is `Title First Second` and not `TitleFirstSecond`. Inline elements get no space, so
+`un<b>break</b>able` stays one word. The text is read from `<body>` only; the `<title>` is the
+entry's title and is not repeated in the content. `<script>`, `<style>` and `<template>` are
+always removed.
 
 ---
 
-## Conclusion
+## Failure Behavior
 
-The anchor generation system provides a robust foundation for deep linking in search results.
-
-This system transforms basic page-level search into precise section-level navigation, significantly
-improving user experience.
+- A file whose `contents` is not a Buffer, or that has no text after the exclusions, is skipped
+  with a debug message.
+- Any error thrown while a file is parsed reaches the build's callback. A page is never dropped
+  from the index silently because of an exception.
+- `indexPath` must be a relative path that stays inside the build directory. An absolute path or
+  one containing `..` throws when the plugin is configured.
+- The plugin does not run Fuse.js. `fuseOptions` is copied into the index under
+  `config.fuseOptions` for the client to pass to Fuse.
